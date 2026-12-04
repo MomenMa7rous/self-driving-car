@@ -1,13 +1,13 @@
 #include <Arduino.h>
 #include <stdlib.h>
 
-class MX1580_motor
+class MX1508_motor
 {
   uint8_t pin_a;
   uint8_t pin_b;
   
   public:
-  MX1580_motor(uint8_t p_a,uint8_t p_b):pin_a(p_a),pin_b(p_b) {}
+  MX1508_motor(uint8_t p_a,uint8_t p_b):pin_a(p_a),pin_b(p_b) {}
 
   void begin()
   {
@@ -50,8 +50,8 @@ class MX1580_motor
   }
 };
 
-MX1580_motor left_motor(18, 19);
-MX1580_motor right_motor(23, 32);
+MX1508_motor left_motor(18, 19);
+MX1508_motor right_motor(23, 32);
 
 
 void setup() {

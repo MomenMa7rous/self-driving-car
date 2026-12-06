@@ -1,0 +1,46 @@
+# Time
+- ros_topic_name: "clock"
+  gz_topic_name: "clock"
+  ros_type_name: "rosgraph_msgs/msg/Clock"
+  gz_type_name: "gz.msgs.Clock"
+  direction: GZ_TO_ROS
+
+# Wheel setpoints (rad/s). Fed by wheel_setpoint_splitter from /wheel_setpoint
+- ros_topic_name: "sim/left_wheel_setpoint"
+  gz_topic_name: "left_wheel/setpoint"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "gz.msgs.Double"
+  direction: ROS_TO_GZ
+
+- ros_topic_name: "sim/right_wheel_setpoint"
+  gz_topic_name: "right_wheel/setpoint"
+  ros_type_name: "std_msgs/msg/Float64"
+  gz_type_name: "gz.msgs.Double"
+  direction: ROS_TO_GZ
+
+# Wheel angle and speed, for your odom node
+- ros_topic_name: "joint_states"
+  gz_topic_name: "joint_states"
+  ros_type_name: "sensor_msgs/msg/JointState"
+  gz_type_name: "gz.msgs.Model"
+  direction: GZ_TO_ROS
+
+# Ultrasonics. If the bridge rejects the Range type on your version,
+# change ros_type_name to sensor_msgs/msg/LaserScan on these three.
+- ros_topic_name: "us/front"
+  gz_topic_name: "us/front"
+  ros_type_name: "sensor_msgs/msg/Range"
+  gz_type_name: "gz.msgs.LaserScan"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "us/left"
+  gz_topic_name: "us/left"
+  ros_type_name: "sensor_msgs/msg/Range"
+  gz_type_name: "gz.msgs.LaserScan"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "us/right"
+  gz_topic_name: "us/right"
+  ros_type_name: "sensor_msgs/msg/Range"
+  gz_type_name: "gz.msgs.LaserScan"
+  direction: GZ_TO_ROS

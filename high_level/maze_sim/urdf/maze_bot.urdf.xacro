@@ -1,0 +1,183 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="maze_bot">
+
+  <!-- ===== Measured ===== -->
+  <xacro:property name="wheel_radius"     value="0.035"/>
+  <xacro:property name="wheel_width"      value="0.025"/>
+  <xacro:property name="ground_clearance" value="0.025"/>
+  <xacro:property name="chassis_length"   value="0.20"/>
+  <xacro:property name="chassis_width"    value="0.15"/>
+  <xacro:property name="chassis_thick"    value="0.02"/>
+
+  <!-- ===== From Blender (original positions, N panel) ===== -->
+  <xacro:property name="axle_bx"   value="-0.061623"/>  <!-- wheel X -->
+  <xacro:property name="axle_bz"   value="0.005474"/>   <!-- wheel Z -->
+  <xacro:property name="left_by"   value="0.092544"/>   <!-- left wheel Y -->
+  <xacro:property name="right_by"  value="-0.092544"/>  <!-- right wheel Y (assumed symmetric) -->
+  <xacro:property name="plate_bx"  value="-0.0477"/>    <!-- plate centre X -->
+  <xacro:property name="caster_bx" value="0.03"/>       <!-- caster X (estimate) -->
+
+  <!-- ===== Derived (don't edit) ===== -->
+  <xacro:property name="axle_by"   value="${(left_by + right_by)/2}"/>
+  <xacro:property name="wheel_sep" value="${left_by - right_by}"/>
+  <xacro:property name="chassis_x" value="${plate_bx - axle_bx}"/>
+  <xacro:property name="caster_x"  value="${caster_bx - axle_bx}"/>
+  <xacro:property name="com_x"     value="${caster_x*0.3}"/>
+
+  <!-- ===== Estimates ===== -->
+  <xacro:property name="caster_radius" value="0.0125"/>
+  <xacro:property name="us_z"          value="0.02"/>
+  <xacro:property name="chassis_mass"  value="0.6"/>
+  <xacro:property name="wheel_mass"    value="0.05"/>
+  <xacro:property name="caster_mass"   value="0.02"/>
+
+  <xacro:macro name="box_inertia" params="m x y z">
+    <inertia ixx="${m*(y*y+z*z)/12}" ixy="0" ixz="0"
+             iyy="${m*(x*x+z*z)/12}" iyz="0"
+             izz="${m*(x*x+y*y)/12}"/>
+  </xacro:macro>
+
+  <!-- ===== base_link = midpoint of the axle ===== -->
+  <link name="base_link">
+    <visual>
+      <!-- roll fixes glTF Y-up; xyz moves the motor shafts onto the wheel axle -->
+      <origin xyz="${-axle_bx} ${-axle_by} ${-axle_bz}" rpy="${pi/2} 0 0"/>
+      <geometry><mesh filename="package://maze_sim/meshes/chassis.glb"/></geometry>
+    </visual>
+    <collision>
+      <origin xyz="${chassis_x} 0 ${ground_clearance - wheel_radius + chassis_thick/2}" rpy="0 0 0"/>
+      <geometry><box size="${chassis_length} ${chassis_width} ${chassis_thick}"/></geometry>
+    </collision>
+    <inertial>
+      <origin xyz="${com_x} 0 0" rpy="0 0 0"/>
+      <mass value="${chassis_mass}"/>
+      <xacro:box_inertia m="${chassis_mass}" x="${chassis_length}" y="${chassis_width}" z="${chassis_thick}"/>
+    </inertial>
+  </link>
+
+  <!-- ===== Wheels ===== -->
+  <xacro:macro name="wheel" params="name y yaw">
+    <link name="${name}_wheel_link">
+      <visual>
+        <!-- roll fixes Y-up; yaw (0 or pi) turns the wheel around the vertical axis so the hub faces outward -->
+        <origin xyz="0 0 0" rpy="${pi/2} 0 ${yaw}"/>
+        <geometry><mesh filename="package://maze_sim/meshes/wheel.glb"/></geometry>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="${pi/2} 0 0"/>
+        <geometry><cylinder radius="${wheel_radius}" length="${wheel_width}"/></geometry>
+      </collision>
+      <inertial>
+        <mass value="${wheel_mass}"/>
+        <inertia ixx="${wheel_mass*(3*wheel_radius**2+wheel_width**2)/12}" ixy="0" ixz="0"
+                 iyy="${wheel_mass*wheel_radius**2/2}" iyz="0"
+                 izz="${wheel_mass*(3*wheel_radius**2+wheel_width**2)/12}"/>
+      </inertial>
+    </link>
+    <joint name="${name}_wheel_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="${name}_wheel_link"/>
+      <origin xyz="0 ${y} 0" rpy="0 0 0"/>
+      <axis xyz="0 1 0"/>
+    </joint>
+    <gazebo reference="${name}_wheel_link">
+      <mu1>1.0</mu1>
+      <mu2>1.0</mu2>
+    </gazebo>
+  </xacro:macro>
+
+  <xacro:wheel name="left"  y="${wheel_sep/2}"  yaw="0"/>
+  <xacro:wheel name="right" y="${-wheel_sep/2}" yaw="${pi}"/>
+
+  <!-- ===== Caster ===== -->
+  <link name="caster_link">
+    <visual>
+      <geometry><sphere radius="${caster_radius}"/></geometry>
+      <material name="caster_grey"><color rgba="0.6 0.6 0.6 1"/></material>
+    </visual>
+    <collision>
+      <geometry><sphere radius="${caster_radius}"/></geometry>
+    </collision>
+    <inertial>
+      <mass value="${caster_mass}"/>
+      <inertia ixx="${0.4*caster_mass*caster_radius**2}" ixy="0" ixz="0"
+               iyy="${0.4*caster_mass*caster_radius**2}" iyz="0"
+               izz="${0.4*caster_mass*caster_radius**2}"/>
+    </inertial>
+  </link>
+  <joint name="caster_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="caster_link"/>
+    <origin xyz="${caster_x} 0 ${-wheel_radius + caster_radius}" rpy="0 0 0"/>
+  </joint>
+  <gazebo reference="caster_link">
+    <mu1>0.0</mu1>
+    <mu2>0.0</mu2>
+  </gazebo>
+
+  <!-- ===== Ultrasonics ===== -->
+  <xacro:macro name="ultrasonic" params="name x y z yaw">
+    <link name="us_${name}_link"/>
+    <joint name="us_${name}_joint" type="fixed">
+      <parent link="base_link"/>
+      <child link="us_${name}_link"/>
+      <origin xyz="${x} ${y} ${z}" rpy="0 0 ${yaw}"/>
+    </joint>
+    <gazebo reference="us_${name}_link">
+      <sensor name="us_${name}" type="gpu_lidar">
+        <topic>us/${name}</topic>
+        <gz_frame_id>us_${name}_link</gz_frame_id>
+        <update_rate>20</update_rate>
+        <always_on>true</always_on>
+        <visualize>true</visualize>
+        <lidar>
+          <scan>
+            <horizontal>
+              <samples>5</samples>
+              <resolution>1</resolution>
+              <min_angle>-0.13</min_angle>
+              <max_angle>0.13</max_angle>
+            </horizontal>
+            <vertical>
+              <samples>1</samples>
+              <resolution>1</resolution>
+              <min_angle>0</min_angle>
+              <max_angle>0</max_angle>
+            </vertical>
+          </scan>
+          <range>
+            <min>0.02</min>
+            <max>4.0</max>
+            <resolution>0.01</resolution>
+          </range>
+          <noise>
+            <type>gaussian</type>
+            <mean>0.0</mean>
+            <stddev>0.005</stddev>
+          </noise>
+        </lidar>
+      </sensor>
+    </gazebo>
+  </xacro:macro>
+
+  <!-- estimated positions relative to the axle midpoint (plate spans about -0.09 to +0.11 in X) -->
+  <xacro:ultrasonic name="front" x="0.10" y="0.0"   z="${us_z}" yaw="0"/>
+  <xacro:ultrasonic name="left"  x="0.05" y="0.07"  z="${us_z}" yaw="${pi/2}"/>
+  <xacro:ultrasonic name="right" x="0.05" y="-0.07" z="${us_z}" yaw="${-pi/2}"/>
+
+  <!-- ===== Plugins ===== -->
+  <gazebo>
+    <plugin filename="gz-sim-joint-controller-system" name="gz::sim::systems::JointController">
+      <joint_name>left_wheel_joint</joint_name>
+      <topic>left_wheel/setpoint</topic>
+    </plugin>
+    <plugin filename="gz-sim-joint-controller-system" name="gz::sim::systems::JointController">
+      <joint_name>right_wheel_joint</joint_name>
+      <topic>right_wheel/setpoint</topic>
+    </plugin>
+    <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher">
+      <topic>joint_states</topic>
+    </plugin>
+  </gazebo>
+
+</robot>

@@ -7,6 +7,10 @@ from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
 from sensor_msgs.msg import LaserScan, Range
 
+RANGE_MIN = 0.02
+RANGE_MAX = 0.6        # sensor limit
+SCAN_RANGE_MAX = 0.75  # sensor reach measured from base_link
+
 
 class UltrasonicToScan(Node):
     def __init__(self):
@@ -15,10 +19,10 @@ class UltrasonicToScan(Node):
         self.declare_parameter('scan_frame_id', 'base_link')
         self.declare_parameter('publish_rate', 20.0)
         self.declare_parameter('angle_increment_deg', 1.0)
-        self.declare_parameter('timeout', 0.5)
+        self.declare_parameter('timeout', 0.1)
         self.declare_parameter('front_pose', [0.10, 0.0, 0.0])
-        self.declare_parameter('left_pose', [0.0, 0.10, math.pi / 2])
-        self.declare_parameter('right_pose', [0.0, -0.10, -math.pi / 2])
+        self.declare_parameter('left_pose', [0.05, 0.07, math.pi / 2])
+        self.declare_parameter('right_pose', [0.05, -0.07, -math.pi / 2])
 
         self.frame_id = self.get_parameter('scan_frame_id').value
         self.inc = math.radians(self.get_parameter('angle_increment_deg').value)
@@ -54,8 +58,6 @@ class UltrasonicToScan(Node):
     def publish_scan(self):
         now = self.get_clock().now()
         ranges = [math.inf] * self.n
-        range_min = math.inf
-        range_max = 0.0
 
         for name, (x, y, yaw) in self.poses.items():
             if name not in self.latest:
@@ -64,11 +66,8 @@ class UltrasonicToScan(Node):
             if (now - rx).nanoseconds * 1e-9 > self.timeout:
                 continue
 
-            range_min = min(range_min, msg.min_range)
-            range_max = max(range_max, msg.max_range)
-
             r = msg.range
-            if not math.isfinite(r) or r < msg.min_range or r > msg.max_range:
+            if not math.isfinite(r) or r < RANGE_MIN or r >= RANGE_MAX:
                 continue  # nothing detected / invalid
 
             # Spread the single reading across the sensor's field-of-view cone
@@ -80,8 +79,8 @@ class UltrasonicToScan(Node):
                 py = y + r * math.sin(a)
                 theta = math.atan2(py, px)
                 rho = math.hypot(px, py)
-                idx = int(round((theta - self.angle_min) / self.inc))
-                if 0 <= idx < self.n and rho < ranges[idx]:
+                idx = int(round((theta - self.angle_min) / self.inc)) % self.n
+                if rho < ranges[idx]:
                     ranges[idx] = rho
 
         scan = LaserScan()
@@ -92,8 +91,8 @@ class UltrasonicToScan(Node):
         scan.angle_increment = self.inc
         scan.time_increment = 0.0
         scan.scan_time = 1.0 / self.get_parameter('publish_rate').value
-        scan.range_min = range_min if math.isfinite(range_min) else 0.02
-        scan.range_max = range_max if range_max > 0.0 else 4.0
+        scan.range_min = RANGE_MIN
+        scan.range_max = SCAN_RANGE_MAX
         scan.ranges = ranges
         self.pub.publish(scan)
 

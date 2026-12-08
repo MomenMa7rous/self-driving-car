@@ -1,0 +1,42 @@
+# NOTE: use decimal points for every float parameter (0.25, not 0)
+maze_solver:
+  ros__parameters:
+    # ---- topics ----
+    front_topic: "us/front"
+    left_topic: "us/left"
+    right_topic: "us/right"
+    output_topic: "wheel_setpoint"
+    output_order: "left_right"      # "left_right" -> data=[left, right] ; "right_left" -> data=[right, left]
+
+    # ---- PWM (units of your motor driver, sign = direction) ----
+    forward_pwm: 120.0
+    slow_pwm: 80.0                  # used when a wall is closer than slow_distance
+    turn_pwm: 120.0
+    max_pwm: 255.0
+
+    # ---- distances (m) ----
+    side_wall_threshold: 0.25       # side reading below this = wall
+    front_wall_threshold: 0.25      # front reading below this = wall (used for decisions)
+    front_trigger_distance: 0.15    # car stops and decides when front is closer than this
+    slow_distance: 0.30             # slow down when front is closer than this
+    side_danger_distance: 0.06      # hard steer-away when a side wall is this close
+    target_side_distance: 0.10      # distance kept when following ONE wall
+
+    # ---- wall centering ----
+    centering_kp: 400.0             # PWM per metre of lateral error
+    max_correction: 40.0            # max PWM added/subtracted for steering
+
+    # ---- timing (s)  -- open-loop, CALIBRATE ON YOUR CAR ----
+    turn_90_time: 0.60              # time to spin 90 deg in place at turn_pwm
+    uturn_direction: "left"         # spin direction for 180 deg: "left" or "right"
+    settle_time: 0.50               # stopped time before every decision
+    turn_pause_time: 0.20           # stopped time after a turn
+    junction_approach_time: 0.25    # keep going after a side opening so wheels sit mid-junction
+    advance_time: 0.80              # drive forward after a turn / straight decision (clears junction)
+    junction_cooldown: 0.20         # ignore side openings for this long after advance ends
+    junction_debounce_time: 0.15    # side opening must persist this long to count
+
+    # ---- sensing ----
+    filter_window: 3                # median filter length
+    sensor_timeout: 0.5             # stop if any sensor is silent for this long
+    control_rate: 20.0              # Hz

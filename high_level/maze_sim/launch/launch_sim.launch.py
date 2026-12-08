@@ -31,7 +31,7 @@ def generate_launch_description():
     spawn = Node(
         package='ros_gz_sim', executable='create',
         arguments=['-topic', 'robot_description', '-name', 'maze_bot',
-                   '-x', '0.0', '-y', '1.95', '-z', '0.05', '-Y', '-1.5708'],
+                   '-x', '0.0', '-y', '2.6', '-z', '0.05', '-Y', '-1.5708'],
         output='screen')
 
     bridge = Node(

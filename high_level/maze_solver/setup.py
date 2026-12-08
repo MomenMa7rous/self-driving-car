@@ -1,8 +1,7 @@
-import os
 from glob import glob
 from setuptools import setup
 
-package_name = 'ultrasonic_to_scan'
+package_name = 'maze_solver'
 
 setup(
     name=package_name,
@@ -11,18 +10,18 @@ setup(
     data_files=[
         ('share/ament_index/resource_index/packages', ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
-        (os.path.join('share', package_name, 'launch'), glob('launch/*.py')),
-        (os.path.join('share', package_name, 'config'), glob('config/*.yaml')),
+        ('share/' + package_name + '/launch', glob('launch/*.py')),
+        ('share/' + package_name + '/config', glob('config/*.yaml')),
     ],
     install_requires=['setuptools'],
     zip_safe=True,
     maintainer='user',
     maintainer_email='user@example.com',
-    description='Fuses three ultrasonic Range topics into a fake LaserScan',
+    description='LSRB maze solver using three ultrasonic sensors',
     license='Apache-2.0',
     entry_points={
         'console_scripts': [
-            'ultrasonic_to_scan = ultrasonic_to_scan.ultrasonic_to_scan_node:main',
+            'maze_solver_node = maze_solver.maze_solver_node:main',
         ],
     },
 )
